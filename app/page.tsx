@@ -55,7 +55,7 @@ export default function Home() {
 
   fetchCars();
 }, []);
-  const allCars = [...supabaseCars, ...cars];
+  const allCars = supabaseCars;
 
   const filteredCars = allCars.filter((car) => {
   const matchesSearch =
@@ -133,13 +133,19 @@ export default function Home() {
 
         <div className="grid md:grid-cols-3 gap-6">
           {filteredCars.map((car) => (
-            <div key={car.name} className="bg-slate-800 rounded-2xl overflow-hidden shadow-lg">
+            <div key={car.id} className="bg-slate-800 rounded-2xl overflow-hidden shadow-lg">
 
+            {car.image ? (
             <img
               src={car.image}
               alt={car.name}
               className="w-full h-40 object-cover"
             />
+          ) : (
+            <div className="w-full h-40 bg-slate-700 flex items-center justify-center text-slate-300">
+              No image available
+            </div>
+          )}
 
             <div className="p-5">
               <h3 className="text-xl font-semibold mb-2">{car.name}</h3>

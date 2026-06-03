@@ -11,8 +11,8 @@ export default function ListCarPage() {
   const [transmission, setTransmission] = useState("");
   const [fuel, setFuel] = useState("");
   const [price, setPrice] = useState("");
-  const [image, setImage] = useState("");
   const [description, setDescription] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
   return (
     <main className="min-h-screen bg-slate-900 text-white p-10">
       <Link href="/" className="text-cyan-400 hover:underline">
@@ -28,7 +28,28 @@ export default function ListCarPage() {
         <form
           className="grid gap-4"
           onSubmit={async (e) => {
-          e.preventDefault();
+  e.preventDefault();
+
+  let imageUrl = "";
+
+  if (imageFile) {
+    const fileName = `${Date.now()}-${imageFile.name}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("car-images")
+      .upload(fileName, imageFile);
+
+    if (uploadError) {
+      console.log(uploadError);
+      return;
+    }
+
+    const { data } = supabase.storage
+      .from("car-images")
+      .getPublicUrl(fileName);
+
+    imageUrl = data.publicUrl;
+  }
 
   const { error } = await supabase.from("cars").insert([
     {
@@ -37,7 +58,7 @@ export default function ListCarPage() {
       transmission,
       fuel,
       price,
-      image,
+      image: imageUrl,
       description,
     },
   ]);
@@ -50,8 +71,8 @@ export default function ListCarPage() {
     setTransmission("");
     setFuel("");
     setPrice("");
-    setImage("");
     setDescription("");
+    setImageFile(null);
   } else {
     console.log(error);
   }
@@ -108,10 +129,13 @@ export default function ListCarPage() {
           />
 
           <input
-            type="text"
-            placeholder="Image URL or image file name"
-            value={image}
-            onChange={(e) => setImage(e.target.value)}
+            type="file"
+            accept="image/*"
+            onChange={(e) => {
+              if (e.target.files && e.target.files[0]) {
+                setImageFile(e.target.files[0]);
+              }
+            }}
             className="px-4 py-3 rounded-xl bg-slate-900 border border-white/10 outline-none focus:border-cyan-400"
           />
 
