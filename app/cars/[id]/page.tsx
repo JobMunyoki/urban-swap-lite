@@ -5,42 +5,6 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 
-const cars = [
-  {
-    id: "toyota-prado",
-    name: "Toyota Prado",
-    type: "SUV",
-    transmission: "Automatic",
-    fuel: "Diesel",
-    price: "Ksh 8,000/day",
-    image: "/cars/prado.jpg",
-    description:
-      "A comfortable SUV suitable for family travel, business trips, and long-distance journeys.",
-  },
-  {
-    id: "mazda-demio",
-    name: "Mazda Demio",
-    type: "Compact",
-    transmission: "Automatic",
-    fuel: "Petrol",
-    price: "Ksh 2,500/day",
-    image: "/cars/demio.jpg",
-    description:
-      "A fuel-efficient compact car suitable for city movement and short-distance trips.",
-  },
-  {
-    id: "subaru-forester",
-    name: "Subaru Forester",
-    type: "SUV",
-    transmission: "Manual",
-    fuel: "Petrol",
-    price: "Ksh 5,000/day",
-    image: "/cars/forester.jpg",
-    description:
-      "A reliable SUV designed for comfort, power, and flexible road conditions.",
-  },
-];
-
 export default function CarDetails() {
   const [submitted, setSubmitted] = useState(false);
 
@@ -67,10 +31,17 @@ export default function CarDetails() {
   fetchCar();
 }, [params.id]);
 
-  const demoCar = cars.find((item) => item.id === params.id);
-  const car = dbCar || demoCar;
+if (dbCar === null) {
+  return (
+    <main className="min-h-screen bg-slate-900 text-white p-10">
+      <p className="text-cyan-400">Loading car details...</p>
+    </main>
+  );
+}
 
-  if (!car) {
+  const car = dbCar;
+
+if (!car) {
     return (
       <main className="min-h-screen bg-slate-900 text-white p-10">
         <h1 className="text-3xl font-bold mb-4">Car not found</h1>
