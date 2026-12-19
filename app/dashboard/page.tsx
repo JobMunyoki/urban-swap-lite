@@ -10,33 +10,62 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [bookings, setBookings] = useState<any[]>([]);
 
- useEffect(() => {
+ 
+useEffect(() => {
+  let active = true;
+
   async function checkUserAndFetchBookings() {
+    // 1. Check authentication
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
 
-    if (!user) {
-      router.push("/login");
+    if (!active) return;
+
+    if (authError || !user) {
+      router.replace("/login");
       return;
     }
 
+    // 2. Check administrator role
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+
+    if (!active) return;
+
+    if (profileError || profile?.role !== "admin") {
+      router.replace("/");
+      return;
+    }
+
+    // 3. Fetch bookings only after admin verification
     const { data, error } = await supabase
       .from("bookings")
       .select("*")
       .order("created_at", { ascending: false });
 
+    if (!active) return;
+
     if (!error && data) {
       setBookings(data);
     } else {
-      console.log(error);
+      console.error("Booking fetch error:", error);
     }
 
     setLoading(false);
   }
 
   checkUserAndFetchBookings();
+
+  return () => {
+    active = false;
+  };
 }, [router]);
+
 async function handleLogout() {
   await supabase.auth.signOut();
   router.push("/login");
