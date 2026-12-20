@@ -37,6 +37,8 @@ const cars = [
 
 export default function Home() {
   const [search, setSearch] = useState("");
+    const [user, setUser] = useState<any>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
   const [category, setCategory] = useState("All");
   const [supabaseCars, setSupabaseCars] = useState<any[]>([]);
   useEffect(() => {
@@ -55,6 +57,52 @@ export default function Home() {
 
   fetchCars();
 }, []);
+
+// Check current login session and listen for changes
+useEffect(() => {
+  async function getCurrentUser() {
+    const { data: { user } } = await supabase.auth.getUser();
+    setUser(user);
+  }
+
+  getCurrentUser();
+
+  const { data: { subscription } } =
+    supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+  return () => {
+    subscription.unsubscribe();
+  };
+}, []);
+
+// Fetch the user's role
+useEffect(() => {
+  async function fetchUserRole() {
+    if (!user) {
+      setUserRole(null);
+      return;
+    }
+
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+
+    if (error) {
+      console.error("Profile role error:", error);
+      setUserRole(null);
+      return;
+    }
+
+    setUserRole(profile?.role ?? null);
+  }
+
+  fetchUserRole();
+}, [user]);
+
   const allCars = supabaseCars;
 
   const filteredCars = allCars.filter((car) => {
@@ -77,31 +125,57 @@ export default function Home() {
         </p>
 
         <div className="flex flex-wrap gap-4">
+
   <button className="px-6 py-3 bg-cyan-400 text-black rounded-xl font-semibold hover:scale-105 transition">
     Browse Cars
   </button>
 
   <Link
-  href="/list-car"
-  className="px-6 py-3 border border-white/20 rounded-xl hover:bg-white/10 transition"
->
-  List Your Car
-</Link>
-
-  <Link
-    href="/login"
-    className="px-6 py-3 border border-cyan-400 text-cyan-400 rounded-xl hover:bg-cyan-400 hover:text-black transition"
+    href="/list-car"
+    className="px-6 py-3 border border-white/20 rounded-xl hover:bg-white/10 transition"
   >
-    Login
+    List Your Car
   </Link>
 
-  <Link
-    href="/signup"
-    className="px-6 py-3 bg-white text-black rounded-xl font-semibold hover:scale-105 transition"
-  >
-    Sign Up
-  </Link>
-</div>
+  {!user ? (
+    <>
+      <Link
+        href="/login"
+        className="px-6 py-3 border border-cyan-400 text-cyan-400 rounded-xl hover:bg-cyan-400 hover:text-black transition"
+      >
+        Login
+      </Link>
+
+      <Link
+        href="/signup"
+        className="px-6 py-3 bg-white text-black rounded-xl font-semibold hover:scale-105 transition"
+      >
+        Sign Up
+      </Link>
+    </>
+  ) : (
+    <>
+      {userRole === "admin" && (
+        <Link
+          href="/dashboard"
+          className="px-6 py-3 bg-green-500 text-white rounded-xl font-semibold"
+        >
+          Admin Dashboard
+        </Link>
+      )}
+
+      <button
+        onClick={async () => {
+          await supabase.auth.signOut();
+          window.location.reload();
+        }}
+        className="px-6 py-3 bg-red-500 text-white rounded-xl font-semibold"
+      >
+        Logout
+      </button>
+    </>
+  )}
+
 </div>
 
 <section>
@@ -167,7 +241,8 @@ export default function Home() {
 </div>
           ))}
         </div>
-      </section>
+            </section>
+      </div>
     </main>
   );
 }
